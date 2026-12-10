@@ -325,6 +325,13 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
+      position: sticky;
+      top: 8px;
+      z-index: 40;
+      background: rgba(239, 246, 255, 0.94);
+      backdrop-filter: blur(6px);
+      padding: 4px 0;
+      border-radius: 10px;
     }
 
     .strip-item {
@@ -338,6 +345,7 @@
       font-size: 0.88rem;
       font-weight: 700;
       background: var(--surface);
+      box-shadow: var(--shadow);
     }
 
     .strip-item.xang { border-left: 5px solid var(--xang-text); }
@@ -348,7 +356,7 @@
 
     /* Tables */
     .table-wrap {
-      overflow-x: auto;
+      overflow-x: visible;
       border: 1px solid var(--border-soft);
       border-radius: 8px;
     }
@@ -356,23 +364,28 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
     }
 
     th, td {
       border: 1px solid var(--border-soft);
-      padding: 6px 6px;
+      padding: 6px 4px;
       text-align: center;
       vertical-align: middle;
     }
 
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
     thead th {
       font-weight: 700;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--text);
       background: #f1f5f9;
-      white-space: nowrap;
-      padding: 8px 6px;
+      white-space: normal;
+      line-height: 1.25;
+      padding: 8px 4px;
     }
 
     th.col-req-head {
@@ -400,11 +413,12 @@
 
     td input, td select {
       width: 100%;
-      min-height: 36px;
-      padding: 4px 7px;
+      min-width: 0;
+      min-height: 38px;
+      padding: 5px 7px;
       border-radius: 6px;
       font-family: inherit;
-      font-size: 0.88rem;
+      font-size: 0.92rem;
       color: var(--text);
     }
 
@@ -666,9 +680,156 @@
     }
 
     @media (max-width: 768px) {
-      .app-shell { padding: 10px; }
-      .results-grid, .quick-strip { grid-template-columns: 1fr; }
-      .trip-grid { grid-template-columns: 1fr; }
+      .app-shell { padding: 8px; gap: 10px; }
+      .topbar { padding: 12px; gap: 10px; }
+      .brand h1 { font-size: 1rem; }
+      .brand p { font-size: 0.78rem; }
+      .topbar-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .topbar-actions button {
+        padding: 6px 4px;
+        font-size: 0.76rem;
+        min-height: 40px;
+      }
+
+      .card { padding: 12px; }
+      .trip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .field input, .field select, .static-field {
+        font-size: 16px;
+        min-height: 44px;
+      }
+      .static-field { font-size: 0.82rem; line-height: 1.25; }
+
+      .action-left {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .action-left button { min-height: 42px; font-size: 0.84rem; }
+
+      .quick-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        top: 4px;
+      }
+      .strip-item {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 7px 9px;
+        gap: 2px;
+        font-size: 0.78rem;
+      }
+
+      /* Mobile Card-per-Compartment layout (0% horizontal scroll) */
+      .table-wrap { overflow-x: visible; border: none; }
+      table, tbody, tfoot, tfoot tr, tfoot td { display: block; width: 100%; }
+      thead { display: none; }
+
+      tbody tr[data-row] {
+        display: grid;
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+        gap: 8px;
+        padding: 12px;
+        margin-bottom: 10px;
+        border: 1.5px solid var(--border);
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      }
+
+      tbody tr[data-row] td {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        border: none;
+        padding: 0;
+        text-align: left;
+        background: transparent;
+      }
+
+      td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: var(--text-muted);
+        margin-bottom: 3px;
+        text-align: left;
+      }
+      td.td-req[data-label]::before { color: #991b1b; }
+
+      td input, td select {
+        font-size: 16px;
+        min-height: 44px;
+        padding: 8px 10px;
+      }
+
+      tbody tr[data-row] td.calc-cell {
+        background: var(--surface-muted);
+        border: 1px solid var(--border-soft);
+        border-radius: 7px;
+        padding: 6px 10px;
+        text-align: left !important;
+        font-size: 0.95rem;
+      }
+
+      tbody tr[data-row] td[data-cell="label-static"],
+      tbody tr[data-row] td[data-cell="product-static"] {
+        background: #f8fafc;
+        border-radius: 7px;
+        padding: 6px 9px;
+      }
+
+      /* Table 1 mobile card grid */
+      #tableTemp td[data-cell="label"] { grid-column: span 3; }
+      #tableTemp td[data-cell="product"] { grid-column: span 7; }
+      #tableTemp td[data-cell="del"] {
+        grid-column: span 2;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+      }
+      #tableTemp td[data-cell="del"] button { min-width: 44px; min-height: 44px; }
+      #tableTemp td[data-cell="tempActual"] { grid-column: span 6; }
+      #tableTemp td[data-cell="tempInvoice"] { grid-column: span 6; }
+      #tableTemp td[data-cell="ltt"] { grid-column: span 7; }
+      #tableTemp td[data-cell="kThermal"] { grid-column: span 5; }
+      #tableTemp td[data-cell="tempDiff"] { grid-column: span 6; }
+      #tableTemp td[data-cell="tempVol"] { grid-column: span 6; }
+
+      /* Table 2 mobile card grid */
+      #tableLoss td[data-cell="label-static"] { grid-column: span 3; }
+      #tableLoss td[data-cell="product-static"] { grid-column: span 9; }
+      #tableLoss td[data-cell="ltt"] { grid-column: span 7; }
+      #tableLoss td[data-cell="lossRate"] { grid-column: span 5; }
+      #tableLoss td[data-cell="kmDisplay"] { grid-column: span 5; }
+      #tableLoss td[data-cell="lossVol"] { grid-column: span 7; }
+
+      /* Table 3 mobile card grid */
+      #tableHeight td[data-cell="label-static"] { grid-column: span 3; }
+      #tableHeight td[data-cell="product-static"] { grid-column: span 9; }
+      #tableHeight td[data-cell="heightSpec"] { grid-column: span 6; }
+      #tableHeight td[data-cell="heightActual"] { grid-column: span 6; }
+      #tableHeight td[data-cell="barem"] { grid-column: span 7; }
+      #tableHeight td[data-cell="heightDiff"] { grid-column: span 5; }
+      #tableHeight td[data-cell="heightVol"] { grid-column: span 12; }
+
+      tfoot td {
+        border: 1px solid var(--border-soft);
+        border-radius: 8px;
+      }
+      .tfoot-split {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+
+      .results-grid { grid-template-columns: 1fr; }
       .verdict-value { font-size: 1.25rem; }
     }
 
@@ -806,15 +967,15 @@
         <table id="tableTemp">
           <thead>
             <tr>
-              <th style="width:62px;">Ngăn</th>
-              <th style="min-width:165px;">Mặt hàng</th>
-              <th style="width:90px;">K giãn nở</th>
-              <th class="col-req-head" style="min-width:108px;">NĐ thực tế (°C)</th>
-              <th class="col-req-head" style="min-width:108px;">NĐ hóa đơn (°C)</th>
-              <th style="width:92px;">Chênh lệch</th>
-              <th class="col-req-head" style="min-width:128px;">Số lít thực tế (LTT)</th>
-              <th style="width:110px;">Thừa/ thiếu NĐ</th>
-              <th class="no-print" style="width:52px;">Xóa</th>
+              <th style="width:6%;">Ngăn</th>
+              <th style="width:19%;">Mặt hàng</th>
+              <th style="width:9%;">K giãn nở</th>
+              <th class="col-req-head" style="width:11%;">NĐ thực tế (°C)</th>
+              <th class="col-req-head" style="width:11%;">NĐ hóa đơn (°C)</th>
+              <th style="width:9%;">Chênh lệch</th>
+              <th class="col-req-head" style="width:17%;">Số lít thực tế (LTT)</th>
+              <th style="width:12%;">Thừa/ thiếu NĐ</th>
+              <th class="no-print" style="width:6%;">Xóa</th>
             </tr>
           </thead>
           <tbody id="tbodyTemp"></tbody>
@@ -833,12 +994,12 @@
         <table id="tableLoss">
           <thead>
             <tr>
-              <th style="width:62px;">Ngăn</th>
-              <th style="min-width:185px;">Mặt hàng</th>
-              <th style="width:120px;">Hệ số HH (/100km)</th>
-              <th class="col-req-head" style="min-width:140px;">Số lít thực tế (LTT)</th>
-              <th style="width:115px;">Quãng đường</th>
-              <th style="width:130px;">ĐMHH (Lít)</th>
+              <th style="width:8%;">Ngăn</th>
+              <th style="width:27%;">Mặt hàng</th>
+              <th style="width:16%;">Hệ số HH (/100km)</th>
+              <th class="col-req-head" style="width:22%;">Số lít thực tế (LTT)</th>
+              <th style="width:13%;">Quãng đường</th>
+              <th style="width:14%;">ĐMHH (Lít)</th>
             </tr>
           </thead>
           <tbody id="tbodyLoss"></tbody>
@@ -857,13 +1018,13 @@
         <table id="tableHeight">
           <thead>
             <tr>
-              <th style="width:62px;">Ngăn</th>
-              <th style="min-width:175px;">Mặt hàng</th>
-              <th class="col-req-head" style="min-width:115px;">Xitec chuẩn (cm)</th>
-              <th class="col-req-head" style="min-width:115px;">TT đo (cm)</th>
-              <th style="width:100px;">Chênh lệch</th>
-              <th class="col-req-head" style="min-width:155px;">Barem dung tích cổ téc</th>
-              <th style="width:130px;">Thừa/ thiếu chiều cao</th>
+              <th style="width:7%;">Ngăn</th>
+              <th style="width:23%;">Mặt hàng</th>
+              <th class="col-req-head" style="width:14%;">Xitec chuẩn (cm)</th>
+              <th class="col-req-head" style="width:14%;">TT đo (cm)</th>
+              <th style="width:11%;">Chênh lệch</th>
+              <th class="col-req-head" style="width:17%;">Barem dung tích cổ téc</th>
+              <th style="width:14%;">Thừa/ thiếu chiều cao</th>
             </tr>
           </thead>
           <tbody id="tbodyHeight"></tbody>
@@ -1290,15 +1451,15 @@
       elTbodyTemp.innerHTML = state.rows
         .map((row, idx) => `
           <tr data-row="${idx}">
-            <td><input type="text" class="label-in" data-field="label" value="${escapeHtml(row.label)}" aria-label="Ngăn ${idx + 1}" /></td>
-            <td><select class="prod-select" data-field="productId" aria-label="Mặt hàng ngăn ${idx + 1}">${productOptionsHtml(row.productId)}</select></td>
-            <td><input type="text" inputmode="decimal" class="coeff-in" data-field="kThermal" value="${escapeHtml(row.kThermal)}" aria-label="K giãn nở ngăn ${idx + 1}" /></td>
-            <td><input type="text" inputmode="decimal" class="${reqClass(row.tempActual)}" data-field="tempActual" value="${escapeHtml(row.tempActual)}" placeholder="Nhập °C" aria-label="NĐ thực tế ngăn ${idx + 1}" /></td>
-            <td><input type="text" inputmode="decimal" class="${reqClass(row.tempInvoice)}" data-field="tempInvoice" value="${escapeHtml(row.tempInvoice)}" placeholder="Nhập °C" aria-label="NĐ hóa đơn ngăn ${idx + 1}" /></td>
-            <td class="calc-cell" data-out="tempDiff">--</td>
-            <td><input type="text" inputmode="decimal" class="${reqClass(row.ltt)}" data-field="ltt" value="${escapeHtml(row.ltt)}" placeholder="Nhập Lít" aria-label="Số lít thực tế ngăn ${idx + 1}" /></td>
-            <td class="calc-cell" data-out="tempVol">0.00</td>
-            <td class="no-print">
+            <td data-cell="label" data-label="Ngăn"><input type="text" class="label-in" data-field="label" value="${escapeHtml(row.label)}" aria-label="Ngăn ${idx + 1}" /></td>
+            <td data-cell="product" data-label="Mặt hàng"><select class="prod-select" data-field="productId" aria-label="Mặt hàng ngăn ${idx + 1}">${productOptionsHtml(row.productId)}</select></td>
+            <td data-cell="kThermal" data-label="K giãn nở"><input type="text" inputmode="decimal" class="coeff-in" data-field="kThermal" value="${escapeHtml(row.kThermal)}" aria-label="K giãn nở ngăn ${idx + 1}" /></td>
+            <td data-cell="tempActual" data-label="NĐ thực tế (°C)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.tempActual)}" data-field="tempActual" value="${escapeHtml(row.tempActual)}" placeholder="Nhập °C" aria-label="NĐ thực tế ngăn ${idx + 1}" /></td>
+            <td data-cell="tempInvoice" data-label="NĐ hóa đơn (°C)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.tempInvoice)}" data-field="tempInvoice" value="${escapeHtml(row.tempInvoice)}" placeholder="Nhập °C" aria-label="NĐ hóa đơn ngăn ${idx + 1}" /></td>
+            <td data-cell="tempDiff" data-label="Chênh lệch (°C)" class="calc-cell" data-out="tempDiff">--</td>
+            <td data-cell="ltt" data-label="Số lít thực tế (LTT)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.ltt)}" data-field="ltt" value="${escapeHtml(row.ltt)}" placeholder="Nhập Lít" aria-label="Số lít thực tế ngăn ${idx + 1}" /></td>
+            <td data-cell="tempVol" data-label="Thừa/ thiếu NĐ (Lít)" class="calc-cell" data-out="tempVol">0.00</td>
+            <td data-cell="del" class="no-print">
               <button type="button" class="btn-danger-outline btn-icon" data-action="del" title="Xóa ngăn này">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
               </button>
@@ -1313,12 +1474,12 @@
           const p = getProduct(row.productId);
           return `
             <tr data-row="${idx}">
-              <td><strong style="color:var(--primary);" data-sync="label">${escapeHtml(row.label)}</strong></td>
-              <td style="text-align:left; font-weight:600;" data-sync="product">${productBadgeHtml(p)}</td>
-              <td><input type="text" inputmode="decimal" class="coeff-in" data-field="lossRate100km" value="${escapeHtml(row.lossRate100km)}" aria-label="Hệ số HH ngăn ${idx + 1}" /></td>
-              <td><input type="text" inputmode="decimal" class="${reqClass(row.ltt)}" data-field="ltt" value="${escapeHtml(row.ltt)}" placeholder="Nhập Lít" aria-label="Số lít thực tế ĐMHH ngăn ${idx + 1}" /></td>
-              <td class="calc-cell" style="text-align:center;" data-out="kmDisplay"></td>
-              <td class="calc-cell" data-out="lossVol">0.00</td>
+              <td data-cell="label-static" data-label="Ngăn"><strong style="color:var(--primary);" data-sync="label">${escapeHtml(row.label)}</strong></td>
+              <td data-cell="product-static" data-label="Mặt hàng" style="text-align:left; font-weight:600;" data-sync="product">${productBadgeHtml(p)}</td>
+              <td data-cell="lossRate" data-label="Hệ số HH (/100km)"><input type="text" inputmode="decimal" class="coeff-in" data-field="lossRate100km" value="${escapeHtml(row.lossRate100km)}" aria-label="Hệ số HH ngăn ${idx + 1}" /></td>
+              <td data-cell="ltt" data-label="Số lít thực tế (LTT)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.ltt)}" data-field="ltt" value="${escapeHtml(row.ltt)}" placeholder="Nhập Lít" aria-label="Số lít thực tế ĐMHH ngăn ${idx + 1}" /></td>
+              <td data-cell="kmDisplay" data-label="Quãng đường" class="calc-cell" style="text-align:center;" data-out="kmDisplay"></td>
+              <td data-cell="lossVol" data-label="ĐMHH (Lít)" class="calc-cell" data-out="lossVol">0.00</td>
             </tr>
           `;
         })
@@ -1330,13 +1491,13 @@
           const p = getProduct(row.productId);
           return `
             <tr data-row="${idx}">
-              <td><strong style="color:var(--primary);" data-sync="label">${escapeHtml(row.label)}</strong></td>
-              <td style="text-align:left; font-weight:600;" data-sync="product">${productBadgeHtml(p)}</td>
-              <td><input type="text" inputmode="decimal" class="${reqClass(row.heightSpec)}" data-field="heightSpec" value="${escapeHtml(row.heightSpec)}" placeholder="Nhập cm" aria-label="Xitec chuẩn ngăn ${idx + 1}" /></td>
-              <td><input type="text" inputmode="decimal" class="${reqClass(row.heightActual)}" data-field="heightActual" value="${escapeHtml(row.heightActual)}" placeholder="Nhập cm" aria-label="TT đo ngăn ${idx + 1}" /></td>
-              <td class="calc-cell" data-out="heightDiff">--</td>
-              <td><input type="text" inputmode="decimal" class="${reqClass(row.barem)}" data-field="barem" value="${escapeHtml(row.barem)}" placeholder="Nhập Barem" aria-label="Barem dung tích cổ téc ngăn ${idx + 1}" /></td>
-              <td class="calc-cell" data-out="heightVol">0.00</td>
+              <td data-cell="label-static" data-label="Ngăn"><strong style="color:var(--primary);" data-sync="label">${escapeHtml(row.label)}</strong></td>
+              <td data-cell="product-static" data-label="Mặt hàng" style="text-align:left; font-weight:600;" data-sync="product">${productBadgeHtml(p)}</td>
+              <td data-cell="heightSpec" data-label="Xitec chuẩn (cm)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.heightSpec)}" data-field="heightSpec" value="${escapeHtml(row.heightSpec)}" placeholder="Nhập cm" aria-label="Xitec chuẩn ngăn ${idx + 1}" /></td>
+              <td data-cell="heightActual" data-label="TT đo (cm)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.heightActual)}" data-field="heightActual" value="${escapeHtml(row.heightActual)}" placeholder="Nhập cm" aria-label="TT đo ngăn ${idx + 1}" /></td>
+              <td data-cell="heightDiff" data-label="Chênh lệch (cm)" class="calc-cell" data-out="heightDiff">--</td>
+              <td data-cell="barem" data-label="Barem dung tích cổ téc" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.barem)}" data-field="barem" value="${escapeHtml(row.barem)}" placeholder="Nhập Barem" aria-label="Barem dung tích cổ téc ngăn ${idx + 1}" /></td>
+              <td data-cell="heightVol" data-label="Thừa/ thiếu chiều cao (Lít)" class="calc-cell" data-out="heightVol">0.00</td>
             </tr>
           `;
         })
