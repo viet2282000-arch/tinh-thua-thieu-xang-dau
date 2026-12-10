@@ -486,8 +486,9 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .calc-cell.pos { color: var(--surplus-text); }
-    .calc-cell.neg { color: var(--shortage-text); }
+    .calc-cell.pos, .calc-box.pos { color: var(--surplus-text); }
+    .calc-cell.neg, .calc-box.neg { color: var(--shortage-text); }
+    .calc-box-center { text-align: center; }
 
     /* Final Summary Cards */
     .results-grid {
@@ -697,12 +698,18 @@
       }
 
       .card { padding: 12px; }
-      .trip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-      .field input, .field select, .static-field {
+      .trip-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start; }
+      .field input, .field select {
         font-size: 16px;
+        height: 44px;
         min-height: 44px;
       }
-      .static-field { font-size: 0.82rem; line-height: 1.25; }
+      .static-field {
+        font-size: 0.78rem;
+        line-height: 1.25;
+        min-height: 44px;
+        padding: 6px 10px;
+      }
 
       .action-left {
         width: 100%;
@@ -755,69 +762,101 @@
       td[data-label]::before {
         content: attr(data-label);
         display: block;
-        font-size: 0.75rem;
+        font-size: 0.73rem;
+        line-height: 1.25;
         font-weight: 700;
         color: var(--text-muted);
-        margin-bottom: 3px;
+        margin-bottom: 4px;
         text-align: left;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       td.td-req[data-label]::before { color: #991b1b; }
 
+      td input {
+        display: block;
+      }
+
       td input, td select {
+        vertical-align: top;
         font-size: 16px;
+        height: 44px;
         min-height: 44px;
         padding: 8px 10px;
+        border-radius: 7px;
       }
 
       tbody tr[data-row] td.calc-cell {
-        background: var(--surface-muted);
-        border: 1px solid var(--border-soft);
+        background: transparent;
+        border: none;
+        padding: 0;
+        text-align: left;
+      }
+
+      tbody tr[data-row] .calc-box {
+        height: 44px;
+        min-height: 44px;
+        padding: 8px 10px;
         border-radius: 7px;
-        padding: 6px 10px;
-        text-align: left !important;
+        background: var(--surface-muted);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
         font-size: 0.95rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
       }
 
       tbody tr[data-row] td[data-cell="label-static"],
       tbody tr[data-row] td[data-cell="product-static"] {
         background: #f8fafc;
+        border: 1px solid var(--border-soft);
         border-radius: 7px;
-        padding: 6px 9px;
+        padding: 6px 10px;
       }
 
       /* Table 1 mobile card grid */
-      #tableTemp td[data-cell="label"] { grid-column: span 3; }
-      #tableTemp td[data-cell="product"] { grid-column: span 7; }
+      #tableTemp td[data-cell="label"] { order: 1; grid-column: span 3; }
+      #tableTemp td[data-cell="product"] { order: 2; grid-column: span 7; }
       #tableTemp td[data-cell="del"] {
+        order: 3;
         grid-column: span 2;
         display: flex;
         align-items: flex-end;
-        justify-content: flex-end;
+        justify-content: stretch;
       }
-      #tableTemp td[data-cell="del"] button { min-width: 44px; min-height: 44px; }
-      #tableTemp td[data-cell="tempActual"] { grid-column: span 6; }
-      #tableTemp td[data-cell="tempInvoice"] { grid-column: span 6; }
-      #tableTemp td[data-cell="ltt"] { grid-column: span 7; }
-      #tableTemp td[data-cell="kThermal"] { grid-column: span 5; }
-      #tableTemp td[data-cell="tempDiff"] { grid-column: span 6; }
-      #tableTemp td[data-cell="tempVol"] { grid-column: span 6; }
+      #tableTemp td[data-cell="del"] button {
+        width: 100%;
+        height: 44px;
+        min-height: 44px;
+        min-width: 0;
+        padding: 0;
+      }
+      #tableTemp td[data-cell="tempActual"] { order: 4; grid-column: span 6; }
+      #tableTemp td[data-cell="tempInvoice"] { order: 5; grid-column: span 6; }
+      #tableTemp td[data-cell="ltt"] { order: 6; grid-column: span 6; }
+      #tableTemp td[data-cell="kThermal"] { order: 7; grid-column: span 6; }
+      #tableTemp td[data-cell="tempDiff"] { order: 8; grid-column: span 6; }
+      #tableTemp td[data-cell="tempVol"] { order: 9; grid-column: span 6; }
 
       /* Table 2 mobile card grid */
-      #tableLoss td[data-cell="label-static"] { grid-column: span 3; }
-      #tableLoss td[data-cell="product-static"] { grid-column: span 9; }
-      #tableLoss td[data-cell="ltt"] { grid-column: span 7; }
-      #tableLoss td[data-cell="lossRate"] { grid-column: span 5; }
-      #tableLoss td[data-cell="kmDisplay"] { grid-column: span 5; }
-      #tableLoss td[data-cell="lossVol"] { grid-column: span 7; }
+      #tableLoss td[data-cell="label-static"] { order: 1; grid-column: span 3; }
+      #tableLoss td[data-cell="product-static"] { order: 2; grid-column: span 9; }
+      #tableLoss td[data-cell="ltt"] { order: 3; grid-column: span 6; }
+      #tableLoss td[data-cell="lossRate"] { order: 4; grid-column: span 6; }
+      #tableLoss td[data-cell="kmDisplay"] { order: 5; grid-column: span 6; }
+      #tableLoss td[data-cell="lossVol"] { order: 6; grid-column: span 6; }
 
       /* Table 3 mobile card grid */
-      #tableHeight td[data-cell="label-static"] { grid-column: span 3; }
-      #tableHeight td[data-cell="product-static"] { grid-column: span 9; }
-      #tableHeight td[data-cell="heightSpec"] { grid-column: span 6; }
-      #tableHeight td[data-cell="heightActual"] { grid-column: span 6; }
-      #tableHeight td[data-cell="barem"] { grid-column: span 7; }
-      #tableHeight td[data-cell="heightDiff"] { grid-column: span 5; }
-      #tableHeight td[data-cell="heightVol"] { grid-column: span 12; }
+      #tableHeight td[data-cell="label-static"] { order: 1; grid-column: span 3; }
+      #tableHeight td[data-cell="product-static"] { order: 2; grid-column: span 9; }
+      #tableHeight td[data-cell="heightSpec"] { order: 3; grid-column: span 6; }
+      #tableHeight td[data-cell="heightActual"] { order: 4; grid-column: span 6; }
+      #tableHeight td[data-cell="barem"] { order: 5; grid-column: span 6; }
+      #tableHeight td[data-cell="heightDiff"] { order: 6; grid-column: span 6; }
+      #tableHeight td[data-cell="heightVol"] { order: 7; grid-column: span 12; }
 
       tfoot td {
         border: 1px solid var(--border-soft);
@@ -1456,9 +1495,9 @@
             <td data-cell="kThermal" data-label="K giãn nở"><input type="text" inputmode="decimal" class="coeff-in" data-field="kThermal" value="${escapeHtml(row.kThermal)}" aria-label="K giãn nở ngăn ${idx + 1}" /></td>
             <td data-cell="tempActual" data-label="NĐ thực tế (°C)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.tempActual)}" data-field="tempActual" value="${escapeHtml(row.tempActual)}" placeholder="Nhập °C" aria-label="NĐ thực tế ngăn ${idx + 1}" /></td>
             <td data-cell="tempInvoice" data-label="NĐ hóa đơn (°C)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.tempInvoice)}" data-field="tempInvoice" value="${escapeHtml(row.tempInvoice)}" placeholder="Nhập °C" aria-label="NĐ hóa đơn ngăn ${idx + 1}" /></td>
-            <td data-cell="tempDiff" data-label="Chênh lệch (°C)" class="calc-cell" data-out="tempDiff">--</td>
+            <td data-cell="tempDiff" data-label="Chênh lệch (°C)" class="calc-cell"><div class="calc-box" data-out="tempDiff">--</div></td>
             <td data-cell="ltt" data-label="Số lít thực tế (LTT)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.ltt)}" data-field="ltt" value="${escapeHtml(row.ltt)}" placeholder="Nhập Lít" aria-label="Số lít thực tế ngăn ${idx + 1}" /></td>
-            <td data-cell="tempVol" data-label="Thừa/ thiếu NĐ (Lít)" class="calc-cell" data-out="tempVol">0.00</td>
+            <td data-cell="tempVol" data-label="Thừa/ thiếu NĐ (Lít)" class="calc-cell"><div class="calc-box" data-out="tempVol">0.00</div></td>
             <td data-cell="del" class="no-print">
               <button type="button" class="btn-danger-outline btn-icon" data-action="del" title="Xóa ngăn này">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
@@ -1478,8 +1517,8 @@
               <td data-cell="product-static" data-label="Mặt hàng" style="text-align:left; font-weight:600;" data-sync="product">${productBadgeHtml(p)}</td>
               <td data-cell="lossRate" data-label="Hệ số HH (/100km)"><input type="text" inputmode="decimal" class="coeff-in" data-field="lossRate100km" value="${escapeHtml(row.lossRate100km)}" aria-label="Hệ số HH ngăn ${idx + 1}" /></td>
               <td data-cell="ltt" data-label="Số lít thực tế (LTT)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.ltt)}" data-field="ltt" value="${escapeHtml(row.ltt)}" placeholder="Nhập Lít" aria-label="Số lít thực tế ĐMHH ngăn ${idx + 1}" /></td>
-              <td data-cell="kmDisplay" data-label="Quãng đường" class="calc-cell" style="text-align:center;" data-out="kmDisplay"></td>
-              <td data-cell="lossVol" data-label="ĐMHH (Lít)" class="calc-cell" data-out="lossVol">0.00</td>
+              <td data-cell="kmDisplay" data-label="Quãng đường" class="calc-cell"><div class="calc-box calc-box-center" data-out="kmDisplay"></div></td>
+              <td data-cell="lossVol" data-label="ĐMHH (Lít)" class="calc-cell"><div class="calc-box" data-out="lossVol">0.00</div></td>
             </tr>
           `;
         })
@@ -1495,9 +1534,9 @@
               <td data-cell="product-static" data-label="Mặt hàng" style="text-align:left; font-weight:600;" data-sync="product">${productBadgeHtml(p)}</td>
               <td data-cell="heightSpec" data-label="Xitec chuẩn (cm)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.heightSpec)}" data-field="heightSpec" value="${escapeHtml(row.heightSpec)}" placeholder="Nhập cm" aria-label="Xitec chuẩn ngăn ${idx + 1}" /></td>
               <td data-cell="heightActual" data-label="TT đo (cm)" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.heightActual)}" data-field="heightActual" value="${escapeHtml(row.heightActual)}" placeholder="Nhập cm" aria-label="TT đo ngăn ${idx + 1}" /></td>
-              <td data-cell="heightDiff" data-label="Chênh lệch (cm)" class="calc-cell" data-out="heightDiff">--</td>
+              <td data-cell="heightDiff" data-label="Chênh lệch (cm)" class="calc-cell"><div class="calc-box" data-out="heightDiff">--</div></td>
               <td data-cell="barem" data-label="Barem dung tích cổ téc" class="td-req"><input type="text" inputmode="decimal" class="${reqClass(row.barem)}" data-field="barem" value="${escapeHtml(row.barem)}" placeholder="Nhập Barem" aria-label="Barem dung tích cổ téc ngăn ${idx + 1}" /></td>
-              <td data-cell="heightVol" data-label="Thừa/ thiếu chiều cao (Lít)" class="calc-cell" data-out="heightVol">0.00</td>
+              <td data-cell="heightVol" data-label="Thừa/ thiếu chiều cao (Lít)" class="calc-cell"><div class="calc-box" data-out="heightVol">0.00</div></td>
             </tr>
           `;
         })
