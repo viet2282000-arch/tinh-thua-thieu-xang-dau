@@ -1119,6 +1119,7 @@
         </div>
       </div>
     </details>
+    <p id="loggingNotice" class="no-print" style="display:none; text-align:center; font-size:0.78rem; color:var(--text-muted); margin:0;">Kết quả tính toán được ghi nhận tự động vào bảng đối chiếu giao nhận.</p>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1342,7 +1343,92 @@
 
       return { compartments, groups };
     }
+
+    function round2(val) {
+      const cleaned = cleanZero(Number(val) || 0);
+      return Number(cleaned.toFixed(2));
+    }
+
+    function statusTextPure(status) {
+      if (status === "SURPLUS") return "THỪA HÀNG";
+      if (status === "SHORTAGE") return "THIẾU HÀNG";
+      return "ĐỦ HÀNG";
+    }
+
+    function hasLoggableTripData(summary, trip = {}) {
+      if (!summary || !Array.isArray(summary.compartments)) return false;
+      const hasLtt = summary.compartments.some((c) => c.ltt > 0);
+      const hasMeasure = summary.compartments.some((c) => c.tempDiff !== null || c.heightDiff !== null);
+      return hasLtt && hasMeasure;
+    }
+
+    function computeLogFingerprint(rows, trip = {}) {
+      const km = parseFlexNumber(trip.distanceKm);
+      const normTrip = [
+        km === null ? "" : String(km),
+        String(trip.truckPlate || "").trim().toUpperCase(),
+        String(trip.deliveryDate || "").trim()
+      ].join("|");
+      const normRows = rows.map((r) => [
+        String(r.label || "").trim(),
+        String(r.productId || ""),
+        String(parseFlexNumber(r.ltt) ?? ""),
+        String(parseFlexNumber(r.tempActual) ?? ""),
+        String(parseFlexNumber(r.tempInvoice) ?? ""),
+        String(parseFlexNumber(r.kThermal) ?? ""),
+        String(parseFlexNumber(r.lossRate100km) ?? ""),
+        String(parseFlexNumber(r.heightSpec) ?? ""),
+        String(parseFlexNumber(r.heightActual) ?? ""),
+        String(parseFlexNumber(r.barem) ?? "")
+      ].join(",")).join(";");
+      return `${normTrip}::${normRows}`;
+    }
+
+    function buildLogPayload(rows, trip = {}, source = "Tự động", deviceType = "Desktop") {
+      const summary = computeTripSummary(rows, trip);
+      const gx = summary.groups.XANG;
+      const gd = summary.groups.DAU;
+      const km = Math.max(0, parseFlexNumber(trip.distanceKm) ?? 0);
+
+      const details = summary.compartments.map((c, idx) => {
+        const raw = rows[idx] || {};
+        const ndPart = (raw.tempActual || raw.tempInvoice) ? `NĐ:${raw.tempActual || "-"}/${raw.tempInvoice || "-"}` : "";
+        const hPart = (raw.heightSpec || raw.heightActual || raw.barem)
+          ? `Cao:${raw.heightSpec || "-"}/${raw.heightActual || "-"}(B:${raw.barem || "-"})`
+          : "";
+        const extras = [ndPart, hPart].filter(Boolean).join(", ");
+        return `${c.label}(${c.product.shortName}, LTT:${c.ltt}${extras ? ", " + extras : ""} => ${formatSigned(c.netVol)}L)`;
+      }).join(" | ");
+
+      return {
+        source: String(source || "Tự động"),
+        deliveryDate: String(trip.deliveryDate || ""),
+        truckPlate: String(trip.truckPlate || "").trim(),
+        distanceKm: km,
+        compartmentCount: rows.length,
+        xangLtt: round2(gx.ltt),
+        xangTempVol: round2(gx.tempVol),
+        xangLossVol: round2(gx.lossVol),
+        xangHeightVol: round2(gx.heightVol),
+        xangNetVol: round2(gx.netVol),
+        xangStatus: gx.compartmentCount > 0 ? statusTextPure(gx.status) : "",
+        dauLtt: round2(gd.ltt),
+        dauTempVol: round2(gd.tempVol),
+        dauLossVol: round2(gd.lossVol),
+        dauHeightVol: round2(gd.heightVol),
+        dauNetVol: round2(gd.netVol),
+        dauStatus: gd.compartmentCount > 0 ? statusTextPure(gd.status) : "",
+        details,
+        deviceType: String(deviceType || "Desktop"),
+        fingerprint: computeLogFingerprint(rows, trip)
+      };
+    }
     /* === CALC_CORE_END === */
+
+    // === GOOGLE SHEETS LOGGER CONFIG ===
+    const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzKrYSC8Awwv0wfQMVhgsrgHQFX5amSK1YfRnLnNH1eO-CmO2yNfT0xjy_ePOd5X_roPg/exec";
+    const STORAGE_KEY_LOG_QUEUE = "plx_xitec_log_queue_v1";
+    const STORAGE_KEY_LAST_FP = "plx_xitec_last_fp_v1";
 
     // === UI STATE & PERSISTENCE ===
     const STORAGE_KEY_DRAFT = "plx_xitec_draft_v3";
@@ -1415,6 +1501,113 @@
 
     let state = loadDraft();
     let toastTimer = null;
+    let isSampleTrip = false;
+    let autoLogTimer = null;
+    let isFlushingQueue = false;
+    let lastLoggedFingerprint = (() => {
+      try { return localStorage.getItem(STORAGE_KEY_LAST_FP) || ""; } catch { return ""; }
+    })();
+
+    function detectDeviceType() {
+      return window.matchMedia && window.matchMedia("(max-width: 768px)").matches ? "Mobile" : "Desktop";
+    }
+
+    function loadLogQueue() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_LOG_QUEUE);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLogQueue(queue) {
+      try {
+        localStorage.setItem(STORAGE_KEY_LOG_QUEUE, JSON.stringify(queue.slice(-30)));
+      } catch {}
+    }
+
+    function enqueueLog(payload) {
+      const q = loadLogQueue();
+      if (!q.some((item) => item.fingerprint === payload.fingerprint)) {
+        q.push(payload);
+        saveLogQueue(q);
+      }
+    }
+
+    async function sendLogPayload(payload) {
+      if (!SHEET_WEBHOOK_URL) return false;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+      const body = JSON.stringify(payload);
+      try {
+        const res = await fetch(SHEET_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body,
+          keepalive: true
+        });
+        return Boolean(res && (res.ok || res.type === "opaque"));
+      } catch {
+        try {
+          await fetch(SHEET_WEBHOOK_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body,
+            keepalive: true
+          });
+          return true;
+        } catch {
+          return false;
+        }
+      }
+    }
+
+    async function flushLogQueue() {
+      if (!SHEET_WEBHOOK_URL || isFlushingQueue) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      const q = loadLogQueue();
+      if (!q.length) return;
+      isFlushingQueue = true;
+      try {
+        const remaining = [];
+        for (let i = 0; i < q.length; i += 1) {
+          const ok = await sendLogPayload(q[i]);
+          if (!ok) {
+            remaining.push(...q.slice(i));
+            break;
+          }
+        }
+        saveLogQueue(remaining);
+      } finally {
+        isFlushingQueue = false;
+      }
+    }
+
+    async function logTripNow(source) {
+      if (!SHEET_WEBHOOK_URL || isSampleTrip) return;
+      const summary = computeTripSummary(state.rows, state.trip);
+      if (!hasLoggableTripData(summary, state.trip)) return;
+      const fp = computeLogFingerprint(state.rows, state.trip);
+      if (fp === lastLoggedFingerprint) return;
+
+      lastLoggedFingerprint = fp;
+      try { localStorage.setItem(STORAGE_KEY_LAST_FP, fp); } catch {}
+      const payload = buildLogPayload(state.rows, state.trip, source, detectDeviceType());
+      const ok = await sendLogPayload(payload);
+      if (!ok) {
+        enqueueLog(payload);
+      }
+    }
+
+    function scheduleAutoLog() {
+      clearTimeout(autoLogTimer);
+      if (!SHEET_WEBHOOK_URL || isSampleTrip) return;
+      autoLogTimer = setTimeout(() => {
+        logTripNow("Tự động");
+      }, 6000);
+    }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -1717,24 +1910,30 @@
       renderGroupCard(elCardXang, gx, String(kmVal));
       renderGroupCard(elCardDau, gd, String(kmVal));
       saveDraft();
+      scheduleAutoLog();
     }
 
     // === EVENT HANDLERS ===
     function bindTripEvents() {
       elDistanceKm.addEventListener("input", () => {
+        isSampleTrip = false;
         state.trip.distanceKm = elDistanceKm.value;
         elDistanceKm.classList.toggle("is-empty-req", elDistanceKm.value.trim() === "");
         recalculateAndUpdateDisplay();
       });
 
       elTruckPlate.addEventListener("input", () => {
+        isSampleTrip = false;
         state.trip.truckPlate = elTruckPlate.value;
         saveDraft();
+        scheduleAutoLog();
       });
 
       elDeliveryDate.addEventListener("change", () => {
+        isSampleTrip = false;
         state.trip.deliveryDate = elDeliveryDate.value;
         saveDraft();
+        scheduleAutoLog();
       });
     }
 
@@ -1768,6 +1967,7 @@
         const field = target.dataset.field;
         if (!field || !state.rows[idx]) return;
 
+        isSampleTrip = false;
         state.rows[idx][field] = target.value;
         syncInputAcrossTables(idx, field, target.value, target);
         recalculateAndUpdateDisplay();
@@ -1799,6 +1999,7 @@
         const idx = Number(tr.dataset.row);
         if (target.dataset.field !== "productId" || !state.rows[idx]) return;
 
+        isSampleTrip = false;
         const p = getProduct(target.value);
         state.rows[idx].productId = p.id;
         state.rows[idx].kThermal = String(p.kThermal);
@@ -1827,16 +2028,20 @@
       });
 
       document.getElementById("btnAddXang").addEventListener("click", () => {
+        isSampleTrip = false;
         state.rows.push(makeRow(nextLabelName(), "E10_R95"));
         renderAllTables();
       });
 
       document.getElementById("btnAddDau").addEventListener("click", () => {
+        isSampleTrip = false;
         state.rows.push(makeRow(nextLabelName(), "DO_005S"));
         renderAllTables();
       });
 
       document.getElementById("btnLoadSample").addEventListener("click", () => {
+        isSampleTrip = true;
+        clearTimeout(autoLogTimer);
         state.trip.distanceKm = "63";
         state.rows = [
           makeRow("N1", "E10_R95", { ltt: "5000", tempActual: "29.5", tempInvoice: "31.0", heightSpec: "18.5", heightActual: "19.2", barem: "12.5" }),
@@ -1850,6 +2055,8 @@
       });
 
       document.getElementById("btnClearInputs").addEventListener("click", () => {
+        isSampleTrip = false;
+        clearTimeout(autoLogTimer);
         state.rows = state.rows.map((r) => ({
           ...r,
           ltt: "",
@@ -1968,6 +2175,7 @@
 
     function bindExportEvents() {
       document.getElementById("btnCopyZalo").addEventListener("click", async () => {
+        logTripNow("Sao chép Zalo");
         const text = buildZaloReport();
         try {
           await navigator.clipboard.writeText(text);
@@ -1984,6 +2192,7 @@
       });
 
       document.getElementById("btnExportCsv").addEventListener("click", () => {
+        logTripNow("Xuất CSV");
         const csv = buildCsvContent();
         const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
         const url = URL.createObjectURL(blob);
@@ -1999,6 +2208,7 @@
       });
 
       document.getElementById("btnPrint").addEventListener("click", () => {
+        logTripNow("In phiếu");
         window.print();
       });
     }
@@ -2009,6 +2219,13 @@
     bindTableEvents();
     bindExportEvents();
     renderAllTables();
+
+    const elLoggingNotice = document.getElementById("loggingNotice");
+    if (elLoggingNotice && SHEET_WEBHOOK_URL) {
+      elLoggingNotice.style.display = "block";
+    }
+    window.addEventListener("online", flushLogQueue);
+    flushLogQueue();
 
     if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       window.addEventListener("load", () => {
